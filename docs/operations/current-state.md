@@ -1,13 +1,13 @@
 # 当前生产状态
 
-截至 2026-11-29 的运行验收更新（PixivFlow 3.10.1 与 TelePost 2.85.0 已上线）。
+截至 2026-11-29 的运行验收更新（PixivFlow 3.10.1 与 TelePost `2.85.0+miniapp.04c42a5` 已上线）。
 业务主题、别名与 target 示例均匿名化；真实身份只从私有配置读取。
 
 ## 配置基线与运行证据
 
 | 组件 | 仓库配置基线 | 运行证据边界 |
 | --- | --- | --- |
-| TelePost | `versions.json`: 2.85.0（[#317](https://github.com/redtidev1918/pixivflow-telepost-deploy/pull/317)） | 11-29 `/health` = 2.85.0 / `d3de8a03437d`，双 Bot 就绪，两路 inbox pending 0 / dead_24h 0，HTTP 冒烟 4/4 |
+| TelePost | `versions.json`: 2.85.0（[#317](https://github.com/redtidev1918/pixivflow-telepost-deploy/pull/317)） | 11-29 手动部署 `2.85.0+miniapp.04c42a5`，双 Bot 就绪、两路 inbox 无积压，HTTP 冒烟 4/4、容器内 doctor 24/24 |
 | PixivFlow scheduler | `fly/deploy.pixivflow.toml`: 3.10.1 | 11-22 `/health` = 3.10.1 / `c809d10e8339`，256 MiB，空闲自停已观测 |
 | TelePress（TelePost 内嵌） | `docker/telepost.Dockerfile`: 0.18.1 | 11-05 `/health` 实测进程内 telepress_version 0.18.1（rich markdown true） |
 
@@ -15,6 +15,7 @@
 
 ## 活跃故障、阻断与待核验
 
+- **2026-11-29 Mini App 手动部署，运行验收 VERIFIED。** [TelePost #404](https://github.com/redtidev1918/TelePost/pull/404) 叠加在 #403 上，提交 `04c42a58bee099677a7ee234a31439117f59baf0` 的 14 项适用 CI 均通过。GitHub 与 VPS Gitea 的 `codex/miniapp-workflow-fixes` 分支指向同一提交。Fly 机实例的镜像摘要为 `sha256:418f2916ec962cdd0c5a1bc6fb917108d19f508d482c3bf42c0f9fa84c630db3`。已从线上页面回读包含两项修复的 Mini App 资源，双 Bot 的直发历史接口均拒绝未认证请求。Telegram 账号内的投稿历史与审核操作仍待验收。
 - **2026-11-29 TelePost 2.85.0 部署 VERIFIED。** [#399](https://github.com/redtidev1918/TelePost/pull/399) 的私聊附件建稿功能随 [2.85.0](https://github.com/redtidev1918/TelePost/releases/tag/v2.85.0) 上线，GitHub 8 个产物、PyPI 和 [Fly 部署](https://github.com/redtidev1918/TelePost/actions/runs/46180723364) 均已回读。父发行任务读取 Fly 子任务时收到 HTTP 404，汇总标为失败，Fly 子任务与线上版本已独立核对。真实 Telegram 私聊验收等待测试账号登录，机内 doctor 和 Fly 日志等待 Fly CLI 登录。
 - **2026-11-22 超时告警与执行预算。** 当天生产两条路由只有终态汇总地址。
   通用超时告警没有目标，终态汇总则等待同班插画投递收敛。PixivFlow
@@ -54,6 +55,8 @@
 - 历史条目中的 Pending、KNOWN_DEBT、BLOCKED、人工验收并未因归档自动关闭。涉及相关领域时先检索归档并查后续证据；无法确认的保持 UNKNOWN，不推断通过。
 
 ## 回滚
+
+11-29 Mini App 手动部署前的运行镜像为 `registry.fly.io/telesubmit-multi-bot@sha256:55c1e8aa9595e16d9ccc44f168c7f04219828d5f72d2a6543e2296f5063587de`（`8f32f9d`）。本次直发归属使用可空列的增量迁移，回滚镜像无需还原数据库。
 
 TelePost 2.85.0 的回滚点为 `ghcr.io/redtidev1918/telepost:2.84.15` / `9591b5f52c8b`。按 [升级与回滚](upgrades.md) 核对生产状态与卷备份后操作。
 
